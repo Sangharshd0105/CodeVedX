@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Calculator</title>
+<style>
+  :root {
+    --case: #2b2b26;
+    --case-dark: #1c1c19;
+    --amber: #ffb84d;
+    --amber-dim: #7a5321;
+    --screen-bg: #241f16;
+    --key-num: #3d3d38;
+    --key-num-hi: #4a4a44;
+    --key-op: #c9702e;
+    --key-op-hi: #db8443;
+    --key-fn: #55554e;
+    --key-fn-hi: #63635b;
+    --font-display: 'Courier New', Courier, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 20%, #3a3a34, #17171400 60%), #101010;
+    font-family: var(--font-display);
+    padding: 24px;
+  }
+
+  .calculator {
+    width: 320px;
+    background: linear-gradient(160deg, var(--case) 0%, var(--case-dark) 100%);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow:
+      0 25px 50px rgba(0,0,0,0.55),
+      inset 0 1px 0 rgba(255,255,255,0.06),
+      inset 0 -2px 4px rgba(0,0,0,0.4);
+    border: 1px solid #0e0e0c;
+  }
+
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 4px 12px 4px;
+    color: #8a8a80;
+    letter-spacing: 3px;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  .brand span:first-child { color: var(--amber); font-weight: bold; }
+
+  .screen {
+    background: var(--screen-bg);
+    border-radius: 10px;
+    padding: 18px 16px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.6), inset 0 0 0 1px #000;
+    text-align: right;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+
+  .expression {
+    min-height: 18px;
+    color: var(--amber-dim);
+    font-size: 14px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 0 6px rgba(122, 83, 33, 0.6);
+  }
+
+  .result {
+    color: var(--amber);
+    font-size: 38px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 0 12px rgba(255, 184, 77, 0.55);
+    min-height: 46px;
+    line-height: 46px;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    padding: 16px 0;
+    cursor: pointer;
+    color: #f0ede4;
+    background: var(--key-num);
+    box-shadow:
+      0 3px 0 rgba(0,0,0,0.45),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.15s ease;
+  }
+
+  button:hover { background: var(--key-num-hi); }
+
+  button:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  .key-op {
+    background: var(--key-op);
+    color: #241505;
+  }
+  .key-op:hover { background: var(--key-op-hi); }
+
+  .key-fn {
+    background: var(--key-fn);
+  }
+  .key-fn:hover { background: var(--key-fn-hi); }
+
+  .key-equals {
+    grid-column: span 2;
+    background: var(--amber);
+    color: #241505;
+    box-shadow:
+      0 3px 0 #8a5f20,
+      inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .key-equals:hover { background: #ffc669; }
+  .key-equals:active { box-shadow: 0 1px 0 #8a5f20, inset 0 1px 0 rgba(255,255,255,0.3); }
+
+  .key-zero { grid-column: span 2; }
+
+  .footer-label {
+    text-align: center;
+    color: #55554c;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 16px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="brand"><span>AMBER · 100</span><span>SOLAR</span></div>
+
+  <div class="screen">
+    <div class="expression" id="expression">&nbsp;</div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="keys" id="keys">
+    <button class="key-fn" data-action="clear">AC</button>
+    <button class="key-fn" data-action="backspace">DEL</button>
+    <button class="key-fn" data-action="percent">%</button>
+    <button class="key-op" data-action="operator" data-value="/">÷</button>
+
+    <button class="key-num" data-action="digit" data-value="7">7</button>
+    <button class="key-num" data-action="digit" data-value="8">8</button>
+    <button class="key-num" data-action="digit" data-value="9">9</button>
+    <button class="key-op" data-action="operator" data-value="*">×</button>
+
+    <button class="key-num" data-action="digit" data-value="4">4</button>
+    <button class="key-num" data-action="digit" data-value="5">5</button>
+    <button class="key-num" data-action="digit" data-value="6">6</button>
+    <button class="key-op" data-action="operator" data-value="-">−</button>
+
+    <button class="key-num" data-action="digit" data-value="1">1</button>
+    <button class="key-num" data-action="digit" data-value="2">2</button>
+    <button class="key-num" data-action="digit" data-value="3">3</button>
+    <button class="key-op" data-action="operator" data-value="+">+</button>
+
+    <button class="key-num key-zero" data-action="digit" data-value="0">0</button>
+    <button class="key-num" data-action="decimal">.</button>
+    <button class="key-equals" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+  // ---- State ----
+  // We keep a running list of "tokens": numbers and operators, e.g. ["12", "+", "8"]
+  let tokens = [];
+  let currentInput = "0";
+  let justEvaluated = false;
+
+  const expressionEl = document.getElementById("expression");
+  const resultEl = document.getElementById("result");
+  const keysContainer = document.getElementById("keys");
+
+  function updateScreen() {
+    // Build the expression line from committed tokens
+    let expressionText = "";
+    for (let i = 0; i < tokens.length; i++) {
+      expressionText += formatToken(tokens[i]) + " ";
+    }
+    expressionEl.textContent = expressionText.trim() || "\u00A0";
+    resultEl.textContent = currentInput;
+  }
+
+  function formatToken(token) {
+    if (token === "+") return "+";
+    if (token === "-") return "−";
+    if (token === "*") return "×";
+    if (token === "/") return "÷";
+    return token;
+  }
+
+  function isOperator(value) {
+    return value === "+" || value === "-" || value === "*" || value === "/";
+  }
+
+  function inputDigit(digit) {
+    if (justEvaluated) {
+      tokens = [];
+      currentInput = "0";
+      justEvaluated = false;
+    }
+    if (currentInput === "0") {
+      currentInput = digit;
+    } else {
+      currentInput += digit;
+    }
+    updateScreen();
+  }
+
+  function inputDecimal() {
+    if (justEvaluated) {
+      tokens = [];
+      currentInput = "0";
+      justEvaluated = false;
+    }
+    if (currentInput.indexOf(".") === -1) {
+      currentInput += ".";
+    }
+    updateScreen();
+  }
+
+  function inputOperator(op) {
+    justEvaluated = false;
+    // If the last thing pushed was already an operator, swap it instead of stacking
+    if (tokens.length > 0 && isOperator(tokens[tokens.length - 1]) && currentInput === "0") {
+      tokens[tokens.length - 1] = op;
+    } else {
+      tokens.push(currentInput);
+      tokens.push(op);
+      currentInput = "0";
+    }
+    updateScreen();
+  }
+
+  function clearAll() {
+    tokens = [];
+    currentInput = "0";
+    justEvaluated = false;
+    updateScreen();
+  }
+
+  function backspace() {
+    if (currentInput.length > 1) {
+      currentInput = currentInput.slice(0, -1);
+    } else {
+      currentInput = "0";
+    }
+    updateScreen();
+  }
+
+  function percent() {
+    let value = parseFloat(currentInput);
+    if (!isNaN(value)) {
+      currentInput = String(value / 100);
+    }
+    updateScreen();
+  }
+
+  // Core calculation: evaluates the token list left-to-right,
+  // giving multiplication and division priority over add/subtract.
+  function calculate() {
+    if (currentInput !== "0" || tokens.length === 0) {
+      tokens.push(currentInput);
+    }
+
+    if (tokens.length === 0) {
+      return;
+    }
+
+    // Pass 1: resolve * and / using a loop, left to right
+    let pass1 = [];
+    let i = 0;
+    while (i < tokens.length) {
+      let token = tokens[i];
+
+      if (token === "*" || token === "/") {
+        let left = parseFloat(pass1.pop());
+        let right = parseFloat(tokens[i + 1]);
+        let outcome;
+
+        if (token === "*") {
+          outcome = left * right;
+        } else if (token === "/") {
+          if (right === 0) {
+            resultEl.textContent = "Error";
+            expressionEl.textContent = "Cannot divide by zero";
+            tokens = [];
+            currentInput = "0";
+            justEvaluated = true;
+            return;
+          } else {
+            outcome = left / right;
+          }
+        }
+
+        pass1.push(String(outcome));
+        i += 2;
+      } else {
+        pass1.push(token);
+        i++;
+      }
+    }
+
+    // Pass 2: resolve + and - left to right using a loop
+    let total = parseFloat(pass1[0]);
+    let j = 1;
+    while (j < pass1.length) {
+      let op = pass1[j];
+      let nextValue = parseFloat(pass1[j + 1]);
+
+      if (op === "+") {
+        total = total + nextValue;
+      } else if (op === "-") {
+        total = total - nextValue;
+      }
+      j += 2;
+    }
+
+    // Round to avoid floating point artifacts like 0.1 + 0.2
+    total = Math.round((total + Number.EPSILON) * 1e10) / 1e10;
+
+    expressionEl.textContent = tokens.map(formatToken).join(" ") + " =";
+    currentInput = String(total);
+    tokens = [];
+    justEvaluated = true;
+    resultEl.textContent = currentInput;
+  }
+
+  // ---- Event listener wiring ----
+  keysContainer.addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const value = button.dataset.value;
+
+    if (action === "digit") {
+      inputDigit(value);
+    } else if (action === "decimal") {
+      inputDecimal();
+    } else if (action === "operator") {
+      inputOperator(value);
+    } else if (action === "equals") {
+      calculate();
+    } else if (action === "clear") {
+      clearAll();
+    } else if (action === "backspace") {
+      backspace();
+    } else if (action === "percent") {
+      percent();
+    }
+  });
+
+  // Keyboard support
+  document.addEventListener("keydown", function (event) {
+    const key = event.key;
+
+    if (key >= "0" && key <= "9") {
+      inputDigit(key);
+    } else if (key === ".") {
+      inputDecimal();
+    } else if (key === "+" || key === "-" || key === "*" || key === "/") {
+      inputOperator(key);
+    } else if (key === "Enter" || key === "=") {
+      event.preventDefault();
+      calculate();
+    } else if (key === "Backspace") {
+      backspace();
+    } else if (key === "Escape") {
+      clearAll();
+    } else if (key === "%") {
+      percent();
+    }
+  });
+
+  updateScreen();
+</script>
+
+</body>
+</html>
